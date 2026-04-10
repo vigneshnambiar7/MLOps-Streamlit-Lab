@@ -93,18 +93,16 @@ def run():
                 #     "sepal_width": sepal_width
                 # })
                 client_input = json.dumps(test_input_data['input_test'])
+                st.write("DEBUG - Sending:", client_input)  # Add this line
                 try:
-                    # This holds the result. Acts like a placeholder
-                    # that we can fill and empty as required
                     result_container = st.empty()
-                    # While the model predicts show a spinner indicating model is
-                    # running the prediction
                     with st.spinner('Predicting...'):
-                        # Send post request to backend predict endpoint
-                        predict_iris_response = requests.post(f'{FASTAPI_BACKEND_ENDPOINT}/predict', client_input)
-                    # If prediction status OK
+                        predict_iris_response = requests.post(
+                            f'{FASTAPI_BACKEND_ENDPOINT}/predict', 
+                            data=client_input,
+                            headers={'Content-Type': 'application/json'}
+                        )
                     if predict_iris_response.status_code == 200:
-                        # Convert response from JSON to dictionary
                         iris_content = json.loads(predict_iris_response.content)
                         start_sentence = "The flower predicted is: "
                         if iris_content["response"] == 0:
@@ -117,20 +115,17 @@ def run():
                             result_container.error("Some problem occured while prediction")
                             LOGGER.error("Problem during prediction")
                     else:
-                        # Pop up notification at bottom-left if backend is down
-                        st.toast(f':red[Status from server: {predict_iris_response.status_code}. Refresh page and check backend status]', icon="🔴")
+                        st.error(f'Status from server: {predict_iris_response.status_code}. Refresh page and check backend status')
                 except Exception as e:
-                    # Pop up notification if backend is down
-                    st.toast(':red[Problem with backend. Refresh page and check backend status]', icon="🔴")
+                    st.error('Problem with backend. Refresh page and check backend status')
                     LOGGER.error(e)
             else:
-                # Message for iris_model.pkl not found
                 LOGGER.warning('iris_model.pkl not found in FastAPI Lab. Make sure to run train.py to get the model.')
-                st.toast(':red[Model iris_model.pkl not found. Please run the train.py file in FastAPI Lab]', icon="🔥")
+                st.error('Model iris_model.pkl not found. Please run the train.py file in FastAPI Lab')
         else:
             # Message for invalid JSON file
             LOGGER.error('Provide a valid JSON file with input_test field')
-            st.toast(':red[Please upload a JSON test file. Check data folder for test file.]')
+            st.error('Please upload a JSON test file. Check data folder for test file.')
 
 if __name__ == "__main__":
     run()
